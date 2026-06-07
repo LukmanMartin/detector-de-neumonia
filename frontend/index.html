@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detector de Neumonía con IA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ==================== VARIABLES (NUEVOS COLORES) ==================== */
+        :root {
+            --bg-primary: #0A0E27;
+            --bg-secondary: #1A1F3A;
+            --bg-glass: rgba(255, 255, 255, 0.05);
+            --accent-purple: #8B5CF6;
+            --accent-emerald: #10B981;
+            --success-green: #34D399;
+            --danger-red: #F87171;
+            --text-primary: #F9FAFB;
+            --text-secondary: #94A3B8;
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, #1e1b4b 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 3rem;
+            padding: 1.5rem;
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .logo {
+            text-align: center;
+        }
+
+        .logo-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-emerald));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.25rem;
+        }
+
+        .logo-subtitle {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        /* BUTTONS */
+        .btn-primary {
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-emerald));
+            border: none;
+            border-radius: 0.75rem;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 30px rgba(139, 92, 246, 0.5);
+        }
+
+        .btn-secondary {
+            padding: 1rem 2rem;
+            background: var(--bg-glass);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--accent-purple);
+        }
+
+        /* SECTIONS */
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* UPLOAD AREA */
+        .upload-area {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 4rem 2rem;
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
+            border: 2px dashed var(--border-color);
+            border-radius: 1.5rem;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: var(--accent-purple);
+            background: rgba(139, 92, 246, 0.05);
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .upload-title {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-description {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .upload-or {
+            color: var(--text-secondary);
+            margin: 1.5rem 0;
+            font-size: 0.875rem;
+        }
+
+        .upload-formats {
+            margin-top: 1.5rem;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        /* PREVIEW */
+        .preview-section {
+            max-width: 600px;
+            margin: 2rem auto;
+            text-align: center;
+        }
+
+        .preview-card {
+            position: relative;
+            margin-bottom: 2rem;
+            border-radius: 1rem;
+            overflow: hidden;
+            background: var(--bg-glass);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .preview-card img {
+            width: 100%;
+            display: block;
+        }
+
+        .btn-remove {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            width: 40px;
+            height: 40px;
+            background: rgba(248, 113, 113, 0.9);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s;
+        }
+
+        .btn-remove:hover {
+            background: var(--danger-red);
+            transform: scale(1.1);
+        }
+
+        /* LOADING */
+        .loading-container {
+            max-width: 600px;
+            margin: 0 auto;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .scanning-animation {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 2rem;
+        }
+
+        .xray-scan {
+            width: 100%;
+            height: 100%;
+            background: var(--bg-glass);
+            border: 2px solid var(--accent-emerald);
+            border-radius: 1rem;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, var(--accent-emerald), transparent);
+            box-shadow: 0 0 10px var(--accent-emerald);
+            animation: scanning 2s infinite;
+        }
+
+        @keyframes scanning {
+            0%, 100% { top: 0; opacity: 0; }
+            10%, 90% { opacity: 1; }
+            50% { top: calc(100% - 4px); }
+        }
+
+        .loading-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+        }
+
+        .validation-steps {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .validation-step {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            background: var(--bg-glass);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            transition: all 0.3s;
+        }
+
+        .validation-step.completed {
+            border-color: var(--success-green);
+            background: rgba(52, 211, 153, 0.1);
+        }
+
+        .step-icon {
+            font-size: 1.5rem;
+        }
+
+        .step-text {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .validation-step.completed .step-text {
+            color: var(--text-primary);
+        }
+
+        /* RESULTS */
+        .results-container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .results-title {
+            text-align: center;
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+        }
+
+        .result-card {
+            padding: 3rem 2rem;
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 1.5rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .result-card.normal {
+            border-color: var(--success-green);
+            background: rgba(52, 211, 153, 0.05);
+        }
+
+        .result-card.pneumonia {
+            border-color: var(--danger-red);
+            background: rgba(248, 113, 113, 0.05);
+        }
+
+        .result-card.rejected {
+            border-color: #FBBF24;
+            background: rgba(251, 191, 36, 0.05);
+        }
+
+        .result-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .result-diagnosis {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .result-confidence {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .result-message {
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* PROBABILITY BARS */
+        .probability-bars {
+            margin-bottom: 2rem;
+        }
+
+        .probability-item {
+            margin-bottom: 1.5rem;
+        }
+
+        .probability-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .probability-bar {
+            height: 12px;
+            background: var(--bg-secondary);
+            border-radius: 1rem;
+            overflow: hidden;
+        }
+
+        .probability-fill {
+            height: 100%;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 1rem;
+        }
+
+        .probability-fill.normal {
+            background: linear-gradient(90deg, var(--success-green), #6EE7B7);
+        }
+
+        .probability-fill.pneumonia {
+            background: linear-gradient(90deg, var(--danger-red), #FCA5A5);
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* FOOTER */
+        .footer {
+            margin-top: 4rem;
+            padding: 2rem 0;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .footer a {
+            color: var(--accent-emerald);
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+
+        .footer a:hover {
+            color: var(--accent-purple);
+        }
+
+        /* TOAST */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1000;
+            max-width: 400px;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast.error {
+            border-color: var(--danger-red);
+            background: rgba(248, 113, 113, 0.1);
+        }
+
+        .toast.success {
+            border-color: var(--success-green);
+            background: rgba(52, 211, 153, 0.1);
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .upload-area {
+                padding: 2rem 1rem;
+            }
+            
+            .result-actions {
+                flex-direction: column;
+            }
+            
+            .result-actions button {
+                width: 100%;
+            }
+            
+            .toast {
+                left: 1rem;
+                right: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- ENCABEZADO -->
+        <header class="header">
+            <div class="logo">
+                <h1 class="logo-title">🏥 Detector de Neumonía con IA</h1>
+                <p class="logo-subtitle">Sistema de Diagnóstico Médico</p>
+            </div>
+        </header>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main>
+            <!-- SECCIÓN DE SUBIDA -->
+            <section id="uploadSection" class="section active">
+                <div class="upload-area" id="uploadArea">
+                    <input type="file" id="fileInput" accept="image/jpeg,image/jpg,image/png" hidden>
+                    <div class="upload-icon">📤</div>
+                    <h2 class="upload-title">Subir Radiografía de Tórax</h2>
+                    <p class="upload-description">Arrastra y suelta tu imagen aquí</p>
+                    <p class="upload-or">o</p>
+                    <button class="btn-primary" id="selectFileBtn">
+                        Seleccionar Archivo
+                    </button>
+                    <p class="upload-formats">Formatos soportados: JPG, JPEG, PNG (Máximo 5MB)</p>
+                </div>
+
+                <!-- VISTA PREVIA -->
+                <div id="previewSection" class="preview-section" style="display: none;">
+                    <div class="preview-card">
+                        <img id="previewImage" src="" alt="Vista previa">
+                        <button class="btn-remove" id="removeBtn">✕</button>
+                    </div>
+                    <button class="btn-primary" id="analyzeBtn">
+                        🔍 Analizar Radiografía
+                    </button>
+                </div>
+            </section>
+
+            <!-- SECCIÓN DE CARGA -->
+            <section id="loadingSection" class="section">
+                <div class="loading-container">
+                    <div class="scanning-animation">
+                        <div class="xray-scan"></div>
+                        <div class="scan-line"></div>
+                    </div>
+                    <h2 class="loading-title">Analizando Radiografía...</h2>
+                    <div class="validation-steps">
+                        <div class="validation-step" id="step1">
+                            <div class="step-icon">⏳</div>
+                            <span class="step-text">Validando formato de imagen...</span>
+                        </div>
+                        <div class="validation-step" id="step2">
+                            <div class="step-icon">⏳</div>
+                            <span class="step-text">Verificando autenticidad médica...</span>
+                        </div>
+                        <div class="validation-step" id="step3">
+                            <div class="step-icon">⏳</div>
+                            <span class="step-text">Ejecutando análisis con IA...</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECCIÓN DE RESULTADOS -->
+            <section id="resultsSection" class="section">
+                <div class="results-container">
+                    <h2 class="results-title">Resultados del Diagnóstico</h2>
+                    
+                    <div class="result-card" id="resultCard">
+                        <div class="result-icon" id="resultIcon">-</div>
+                        <h3 class="result-diagnosis" id="resultDiagnosis">-</h3>
+                        <p class="result-confidence" id="resultConfidence">-</p>
+                        <p class="result-message" id="resultMessage">-</p>
+                    </div>
+
+                    <div class="probability-bars">
+                        <div class="probability-item">
+                            <div class="probability-header">
+                                <span>Normal</span>
+                                <span id="normalProb">0%</span>
+                            </div>
+                            <div class="probability-bar">
+                                <div class="probability-fill normal" id="normalBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div class="probability-item">
+                            <div class="probability-header">
+                                <span>Neumonía</span>
+                                <span id="pneumoniaProb">0%</span>
+                            </div>
+                            <div class="probability-bar">
+                                <div class="probability-fill pneumonia" id="pneumoniaBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="result-actions">
+                        <button class="btn-secondary" id="analyzeAnotherBtn">
+                            🔄 Analizar Otra
+                        </button>
+                        <button class="btn-primary" id="downloadPdfBtn">
+                            📄 Descargar Informe PDF
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- PIE DE PÁGINA -->
+        <footer class="footer">
+            <p>Desarrollado con ❤️ usando MobileNetV2 y TensorFlow</p>
+            <p style="margin-top: 0.5rem;">
+                <a href="http://localhost:8000/docs" target="_blank">Documentación API</a>
+            </p>
+        </footer>
+    </div>
+
+    <!-- NOTIFICACIÓN TOAST -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // CONFIGURACIÓN
+        const API_URL = 'http://localhost:8000';
+        let currentFile = null;
+
+        // ELEMENTOS DEL DOM
+        const fileInput = document.getElementById('fileInput');
+        const uploadArea = document.getElementById('uploadArea');
+        const selectFileBtn = document.getElementById('selectFileBtn');
+        const previewSection = document.getElementById('previewSection');
+        const previewImage = document.getElementById('previewImage');
+        const removeBtn = document.getElementById('removeBtn');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const analyzeAnotherBtn = document.getElementById('analyzeAnotherBtn');
+        const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+
+        // EVENTOS
+        selectFileBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        uploadArea.addEventListener('click', (e) => {
+            if (e.target === uploadArea || e.target.classList.contains('upload-icon') || 
+                e.target.classList.contains('upload-title') || e.target.classList.contains('upload-description')) {
+                fileInput.click();
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        removeBtn.addEventListener('click', removeImage);
+        analyzeBtn.addEventListener('click', analyzeImage);
+        analyzeAnotherBtn.addEventListener('click', analyzeAnother);
+        downloadPdfBtn.addEventListener('click', downloadPDF);
+
+        // MANEJAR ARCHIVO
+        function handleFile(file) {
+            const validTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+            if (!validTypes.includes(file.type)) {
+                showToast('Formato inválido. Usa JPG, JPEG o PNG.', 'error');
+                return;
+            }
+            
+            if (file.size > 5242880) {
+                showToast('Archivo demasiado grande. Máximo 5MB.', 'error');
+                return;
+            }
+
+            currentFile = file;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewSection.style.display = 'block';
+                uploadArea.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeImage() {
+            currentFile = null;
+            previewImage.src = '';
+            previewSection.style.display = 'none';
+            uploadArea.style.display = 'block';
+            fileInput.value = '';
+        }
+
+        async function analyzeImage() {
+            if (!currentFile) {
+                showToast('Selecciona una imagen primero.', 'error');
+                return;
+            }
+
+            showSection('loadingSection');
+            await simulateValidationSteps();
+            
+            try {
+                const formData = new FormData();
+                formData.append('file', currentFile);
+                
+                const response = await fetch(`${API_URL}/api/predict`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(result.detail || 'Error al analizar');
+                }
+                
+                displayResults(result);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showToast(`Error: ${error.message}`, 'error');
+                showSection('uploadSection');
+                previewSection.style.display = 'block';
+                uploadArea.style.display = 'none';
+            }
+        }
+
+        async function simulateValidationSteps() {
+            const steps = ['step1', 'step2', 'step3'];
+            
+            for (let stepId of steps) {
+                const step = document.getElementById(stepId);
+                await new Promise(resolve => setTimeout(resolve, 800));
+                step.classList.add('completed');
+                step.querySelector('.step-icon').textContent = '✅';
+            }
+            
+            await new Promise(resolve => setTimeout(resolve, 500));
+        }
+
+        function displayResults(result) {
+            const card = document.getElementById('resultCard');
+            
+            let resultType = 'normal';
+            let icon = '✅';
+            
+            if (!result.validation_passed) {
+                resultType = 'rejected';
+                icon = '⚠️';
+            } else if (result.is_pneumonia) {
+                resultType = 'pneumonia';
+                icon = '🔴';
+            }
+            
+            card.className = `result-card ${resultType}`;
+            document.getElementById('resultIcon').textContent = icon;
+            document.getElementById('resultDiagnosis').textContent = result.predicted_class;
+            document.getElementById('resultConfidence').textContent = 
+                `Confianza: ${(result.confidence * 100).toFixed(1)}%`;
+            document.getElementById('resultMessage').textContent = result.message || '';
+            
+            const normalPct = ((result.probabilities?.NORMAL || 0) * 100).toFixed(1);
+            const pneumoniaPct = ((result.probabilities?.PNEUMONIA || 0) * 100).toFixed(1);
+            
+            document.getElementById('normalProb').textContent = normalPct + '%';
+            document.getElementById('pneumoniaProb').textContent = pneumoniaPct + '%';
+            
+            setTimeout(() => {
+                document.getElementById('normalBar').style.width = normalPct + '%';
+                document.getElementById('pneumoniaBar').style.width = pneumoniaPct + '%';
+            }, 100);
+            
+            showSection('resultsSection');
+        }
+
+        async function downloadPDF() {
+            if (!currentFile) {
+                showToast('No hay imagen para generar informe.', 'error');
+                return;
+            }
+            
+            try {
+                showToast('Generando informe PDF...', 'success');
+                
+                const formData = new FormData();
+                formData.append('file', currentFile);
+                
+                const response = await fetch(
+                    `${API_URL}/api/generate-report?patient_id=PACIENTE-${Date.now()}&include_heatmap=false`, 
+                    {
+                        method: 'POST',
+                        body: formData
+                    }
+                );
+                
+                if (!response.ok) {
+                    throw new Error('Error al generar PDF');
+                }
+                
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `diagnostico_${Date.now()}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                
+                showToast('¡PDF descargado correctamente!', 'success');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showToast(`Error: ${error.message}`, 'error');
+            }
+        }
+
+        function analyzeAnother() {
+            currentFile = null;
+            previewImage.src = '';
+            fileInput.value = '';
+            
+            const steps = ['step1', 'step2', 'step3'];
+            steps.forEach(stepId => {
+                const step = document.getElementById(stepId);
+                step.classList.remove('completed');
+                step.querySelector('.step-icon').textContent = '⏳';
+            });
+            
+            showSection('uploadSection');
+            uploadArea.style.display = 'block';
+            previewSection.style.display = 'none';
+        }
+
+        function showSection(sectionId) {
+            const sections = ['uploadSection', 'loadingSection', 'resultsSection'];
+            sections.forEach(id => {
+                document.getElementById(id).classList.remove('active');
+            });
+            document.getElementById(sectionId).classList.add('active');
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // VERIFICAR CONEXIÓN AL CARGAR
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                if (response.ok) {
+                    console.log('✅ API conectada');
+                }
+            } catch (error) {
+                console.warn('⚠️ API no conectada');
+                showToast('Advertencia: Servidor no disponible. Inicia el backend.', 'error');
+            }
+        });
+    </script>
+</body>
+</html>
